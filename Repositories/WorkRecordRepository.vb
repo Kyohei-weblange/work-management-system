@@ -43,7 +43,7 @@ Public Class WorkRecordRepository
     End Using
   End Function
 
-  Public Function GetWorkRecordsByMonth(userId As Integer, yearMonth As String) As List(Of ConstructionDto)
+  Public Function GetWorkRecordsByMonth(userId As Integer, yearMonth As String) As MonthlySummaryDto
     Dim totalWorkDays As Integer = 0
     Dim totalOvertimeHours As Double = 0.0
     Dim yearMonthPattern As String = yearMonth & "%"
@@ -74,21 +74,28 @@ Public Class WorkRecordRepository
               totalWorkDays += 1
               totalOvertimeHours += reader.GetDouble(1)
               Dim overtime As Double = reader.GetDouble(1)
-              Dim startTime = reader.GetString(3)
-              Dim endTime = reader.GetString(4)
+              ' GetString(3)＆GetString(4)のNull対応
+              Dim startTime = ""
+              Dim endTime = ""
+              If Not reader.IsDBNull(3) AndAlso Not reader.IsDBNull(4) Then
+                startTime = reader.GetString(3)
+                endTime = reader.GetString(4)
+              Else
+                Continue While
+              End If
               If Not reader.IsDBNull(2) Then
-                  Dim constructionId As Integer = reader.GetInt32(2)
-                  Dim workTime As Double = (TimeSpan.Parse(endTime) - TimeSpan.Parse(startTime)).TotalHours - 1.0 + overtime
-                  If constructionHours.ContainsKey(constructionId) Then
-                      constructionHours(constructionId) += workTime
-                  Else
-                      constructionHours(constructionId) = workTime
-                  End If
-                  If constructionOvertimeHours.ContainsKey(constructionId) Then
-                      constructionOvertimeHours(constructionId) += overtime
-                  Else
-                      constructionOvertimeHours(constructionId) = overtime
-                  End If
+                Dim constructionId As Integer = reader.GetInt32(2)
+                Dim workTime As Double = (TimeSpan.Parse(endTime) - TimeSpan.Parse(startTime)).TotalHours - 1.0 + overtime
+                If constructionHours.ContainsKey(constructionId) Then
+                  constructionHours(constructionId) += workTime
+                Else
+                  constructionHours(constructionId) = workTime
+                End If
+                If constructionOvertimeHours.ContainsKey(constructionId) Then
+                  constructionOvertimeHours(constructionId) += overtime
+                Else
+                  constructionOvertimeHours(constructionId) = overtime
+                End If
               End If
           End While
       End Using
@@ -121,7 +128,12 @@ Public Class WorkRecordRepository
               })
           End While
       End Using
-      Return breakdownList
+      Dim Summary As New MonthlySummaryDto With {
+        .TotalWorkDays = totalWorkDays,
+        .TotalOvertimeHours = totalOvertimeHours,
+        .BreakdownList = breakdownList
+      }
+      Return Summary
     End Using
   End Function
 End Class

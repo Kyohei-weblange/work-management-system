@@ -98,17 +98,6 @@ Module Program
             Dim constructionRepository = New ConstructionRepository(connectionString)
             Dim constructions = constructionRepository.GetAllConstructions()
             Return Results.Ok(constructions)
-            ' Try
-            '     If constructions Then
-            '         Dim response = New With {Key .message = "工事番号一覧取得しました。"}
-            '         Return Results.Ok(response)
-            '     Else
-            '         Dim response = New With {Key .message = "取得失敗しました。"}
-            '         Return Results.Json(response, statusCode:=400)
-            '     End If
-            ' Catch ex As Exception
-            '     Return Results.Json("障害が発生しました。", statusCode:=500)
-            ' End Try
         End Function)
 
         ' 勤務データ登録API
@@ -170,9 +159,9 @@ Module Program
         app.MapGet("/api/work-records/summary", Function(userId As Integer, yearMonth As String) As IResult
             Dim workRecordRepository = New WorkRecordRepository(connectionString)
             Try
-                Dim breakdownList = workRecordRepository.GetWorkRecordsByMonth(userId, yearMonth)
-                If breakdownList IsNot Nothing Then
-                    Return Results.Json(New With{Key .constructionBreakdown = breakdownList})
+                Dim Summary = workRecordRepository.GetWorkRecordsByMonth(userId, yearMonth)
+                If Summary IsNot Nothing Then
+                    Return Results.Json(New With{ Key .constructionBreakdown = Summary.BreakdownList, .totalWorkDays = Summary.TotalWorkDays, .totalOvertimeHours = Summary.TotalOvertimeHours})
                 Else
                     Return Results.Json(New With {Key .message = "失敗しました。"})
                 End If
